@@ -7,7 +7,7 @@ import * as net from "node:net";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import type { ChildSession, ChildSessionFactory, ChildSessionLaunch } from "../../src/runs/shared/child-session.ts";
-import { boundedHerdrReconnect, BridgeChannel, createPlacementAwareChildSessionFactory, HERDR_MAX_OWNED_PANES, HerdrPiSession, HerdrPlacedRunOwner, herdrPaneAllocationKey, ownsHerdrPane, parseHerdrAgent, parseHerdrCreated, parseHerdrSessionSnapshot, provisionHerdrPane, reconnectHerdrPiSession, serializeHerdrPiLaunch, withHerdrPaneAllocationLock, type HerdrRunIdentity } from "../../src/runs/shared/herdr-placed-run.ts";
+import { boundedHerdrReconnect, BridgeChannel, createPlacementAwareChildSessionFactory, HERDR_MAX_OWNED_PANES, HerdrPiSession, HerdrPlacedRunOwner, herdrPaneAllocationKey, ownsHerdrPane, parseHerdrAgent, parseHerdrCreated, parseHerdrSessionSnapshot, provisionHerdrPane, reconnectHerdrPiSession, remoteModelMatches, serializeHerdrPiLaunch, withHerdrPaneAllocationLock, type HerdrRunIdentity } from "../../src/runs/shared/herdr-placed-run.ts";
 import { HerdrPiFrameDecoder, encodeHerdrPiFrame, HERDR_PI_MAX_FRAME_BYTES, HERDR_PI_MODE_ENV, HERDR_PI_RUN_ENV, HERDR_PI_RUNTIME_DIR_ENV } from "../../src/runs/shared/herdr-pi-protocol.ts";
 import { parseHerdrEndpoint } from "../../src/runs/shared/herdr-connection.ts";
 import { formatHerdrMachineRunnerUnsupported, resolveHerdrMachinePlacement } from "../../src/runs/shared/herdr-machine.ts";
@@ -30,6 +30,14 @@ describe("pane-native Herdr placement public contracts", { skip: process.platfor
 		assert.equal(composeHerdrChildPrompt(pi, policy, "PERSONA"), `${pi}\n\n${CHILD_SUBAGENT_BOUNDARY_INSTRUCTIONS}\n\n<active_agent name="worker"/>\n\nPERSONA`);
 		// A prompt that already carries the boundary does not get it twice.
 		assert.equal(composeHerdrChildPrompt(`${CHILD_SUBAGENT_BOUNDARY_INSTRUCTIONS}\n\n${pi}`, policy, "PERSONA").split(CHILD_SUBAGENT_BOUNDARY_INSTRUCTIONS).length, 2);
+	});
+	it("matches the remote model with only a known thinking suffix removed", () => {
+		assert.ok(remoteModelMatches("clankermux/gpt-6.2-astra:high", "clankermux/gpt-6.2-astra"));
+		assert.ok(remoteModelMatches("clankermux/alias:economy", "clankermux/alias:economy"));
+		assert.ok(remoteModelMatches("clankermux/alias:frontier_openai:high", "clankermux/alias:frontier_openai"));
+		assert.ok(!remoteModelMatches("clankermux/alias:frontier_openai:high", "clankermux/alias"));
+		assert.ok(!remoteModelMatches("clankermux/alias:economy", "clankermux/alias:balanced"));
+		assert.ok(!remoteModelMatches("clankermux/gpt-6.2-astra", undefined));
 	});
 	it("preserves explicit default versus named endpoint identity", () => {
 		assert.equal(parseHerdrEndpoint(JSON.stringify({ socket: "/tmp/herdr.sock", session: null, version: "0.9.0", protocol: 22, running: true, compatible: true })).session, null);
